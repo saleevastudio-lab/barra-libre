@@ -6,14 +6,8 @@ plantilla oficial `P&L Eventos TEMPLATE.xlsm`.
 
 ## Vistas
 
-- **Supervisor** (`/`): datos del evento, líneas de consumo, envío del parte
-  por Telegram al grupo del evento.
-- **Manager** (`/#/manager?d=...`): se abre desde el botón inline de Telegram,
-  llega precargada con el payload de la URL y completa los datos económicos
-  (ingresos, otros costes) para generar y descargar el Excel.
-
-Las credenciales de Telegram se inyectan en build mediante variables de
-entorno `VITE_TELEGRAM_BOT_TOKEN` y `VITE_TELEGRAM_CHAT_ID`.
+- **Supervisor**: registra consumos y copia constancias de comida, bebida y mantelería para compartirlas manualmente.
+- **Manager**: revisa los datos económicos y genera el Excel.
 
 ## La plantilla Excel
 
@@ -90,8 +84,6 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          VITE_TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -116,19 +108,11 @@ jobs:
 
 En **Settings → Pages**, en *Source* elige **GitHub Actions**.
 
-### 4. Crear los secrets de Telegram
+Cualquier push a `main` (o el botón *Run workflow*) publica la app en
+`https://saleevastudio-lab.github.io/barra-libre/`.
 
-En **Settings → Secrets and variables → Actions → New repository secret**, crea:
-
-- `TELEGRAM_BOT_TOKEN` — token del bot (ej. `123456:ABC...`).
-- `TELEGRAM_CHAT_ID` — id del chat/grupo (ej. `-1004294178574`).
-
-Hecho esto, cualquier push a `main` (o el botón *Run workflow*) publica la
-app en `https://saleevastudio-lab.github.io/barra-libre/`.
-
-> Nota: el token del bot viaja al bundle que se sirve al navegador. Es la
-> opción práctica para esta app, pero si alguna vez sospechas que se filtró,
-> revócalo y genera uno nuevo con @BotFather.
+El envío automático requiere un servicio con autenticación de servidor y el
+token guardado exclusivamente en ese servicio.
 
 ## Actualizar la plantilla o el catálogo de bebidas
 

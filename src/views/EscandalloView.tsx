@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, CalendarPlus, Plus, Send, Trash2 } from 'lucide-react';
-import type { CostLine, EventoDraft, Grupo, TelegramSettings } from '@/lib/types';
+import { ArrowLeft, CalendarPlus, Plus, Copy, Trash2 } from 'lucide-react';
+import type { CostLine, EventoDraft, Grupo } from '@/lib/types';
 import { DRINKS, MAX_EVENTOS_POR_GRUPO, MAX_LINEAS_ESCANDALLO, PLATOS, TIPOS_SERVICIO } from '@/lib/catalog';
 import { createEvento, getGrupo, listEventos, supabaseConfigured, updateEvento } from '@/lib/supabase';
-import { buildConstancia, sendTelegram } from '@/lib/telegram';
-import { currentUserName, loadSettings } from '@/lib/store';
+import { buildConstancia } from '@/lib/telegram';
+import { currentUserName } from '@/lib/store';
 import { eur, Notice, ViewHeader } from '@/views/ui';
 
 type Kind = 'comida' | 'bebida';
@@ -27,7 +27,7 @@ export function EscandalloView({ kind }: { kind?: Kind }) {
   const [editingQty, setEditingQty] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const [copying, setCopying] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [nuevoOpen, setNuevoOpen] = useState(false);
   const [nuevoNombre, setNuevoNombre] = useState('');
@@ -147,14 +147,9 @@ export function EscandalloView({ kind }: { kind?: Kind }) {
     }
   };
 
-  const send = async () => {
+  const copyConstancia = async () => {
     if (!grupo || !evento) return;
-    const settings: TelegramSettings = loadSettings();
-    if (!settings.botToken || !settings.chatId) {
-      setError('Falta configurar el bot de Telegram (botón ⚙ en la lista de grupos).');
-      return;
-    }
-    setSending(true);
+    setCopying(true);
     setError(null);
     try {
       const conTotal = lines
@@ -165,15 +160,14 @@ export function EscandalloView({ kind }: { kind?: Kind }) {
           coste: l.coste,
           total: importeLinea(l),
         }));
-      await sendTelegram(
-        settings,
+      await navigator.clipboard.writeText(
         buildConstancia(grupo, evento, seccion, conTotal, total, currentUserName()),
       );
-      showNotice('Constancia enviada a Telegram.');
+      showNotice('Constancia copiada. Puedes pegarla en el grupo de Telegram.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo enviar a Telegram');
+      setError(e instanceof Error ? e.message : 'No se pudo copiar la constancia');
     } finally {
-      setSending(false);
+      setCopying(false);
     }
   };
 
@@ -211,13 +205,13 @@ export function EscandalloView({ kind }: { kind?: Kind }) {
                     : 'Autoguardado'}
             </span>
             <button
-              onClick={send}
-              disabled={sending || total <= 0}
-              aria-label="Enviar constancia a Telegram"
+              onClick={copyConstancia}
+              disabled={copying || total <= 0}
+              aria-label="Copiar constancia"
               className="h-9 px-3 inline-flex items-center gap-2 border border-border font-data text-xs uppercase tracking-wide hover:border-primary hover:text-primary transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-default"
             >
-              <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">Constancia</span>
+              <Copy className="h-4 w-4" />
+              <span className="hidden sm:inline">Copiar constancia</span>
             </button>
             <Link
               to={`/g/${gid}`}

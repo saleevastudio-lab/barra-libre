@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Plus, Send, Shirt, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Copy, Shirt, Trash2 } from 'lucide-react';
 import type {
   EventoDraft,
   Grupo,
   LavanderiaLine,
-  TelegramSettings,
 } from '@/lib/types';
 import { LAVANDERIA_ANTERIORES, LAVANDERIA_TARIFAS } from '@/lib/catalog';
 import { lavanderiaResumen } from '@/lib/calc';
@@ -17,8 +16,8 @@ import {
   supabaseConfigured,
   updateEvento,
 } from '@/lib/supabase';
-import { buildConstancia, sendTelegram } from '@/lib/telegram';
-import { currentUserName, isManagerSession, loadSettings } from '@/lib/store';
+import { buildConstancia } from '@/lib/telegram';
+import { currentUserName, isManagerSession } from '@/lib/store';
 import { eur, Notice, ViewHeader } from '@/views/ui';
 
 /**
@@ -39,7 +38,7 @@ export function LavanderiaView() {
   const [editingQty, setEditingQty] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const [copying, setCopying] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [nuevoItem, setNuevoItem] = useState('');
   const [nuevoPrecio, setNuevoPrecio] = useState('');
@@ -197,14 +196,9 @@ export function LavanderiaView() {
     }
   };
 
-  const send = async () => {
+  const copyConstancia = async () => {
     if (!grupo || !evento) return;
-    const settings: TelegramSettings = loadSettings();
-    if (!settings.botToken || !settings.chatId) {
-      setError('Falta configurar el bot de Telegram (botón ⚙ en la lista de grupos).');
-      return;
-    }
-    setSending(true);
+    setCopying(true);
     setError(null);
     try {
       const conTotal = lines
@@ -215,8 +209,7 @@ export function LavanderiaView() {
           coste: l.precio,
           total: l.cantidad * (l.precio || 0),
         }));
-      await sendTelegram(
-        settings,
+      await navigator.clipboard.writeText(
         buildConstancia(
           grupo,
           evento,
@@ -226,11 +219,11 @@ export function LavanderiaView() {
           currentUserName(),
         ),
       );
-      showNotice('Constancia enviada a Telegram.');
+      showNotice('Constancia copiada. Puedes pegarla en el grupo de Telegram.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo enviar a Telegram');
+      setError(e instanceof Error ? e.message : 'No se pudo copiar la constancia');
     } finally {
-      setSending(false);
+      setCopying(false);
     }
   };
 
@@ -266,13 +259,13 @@ export function LavanderiaView() {
                     : 'Autoguardado'}
             </span>
             <button
-              onClick={send}
-              disabled={sending || resumen.piezas <= 0}
-              aria-label="Enviar constancia a Telegram"
+              onClick={copyConstancia}
+              disabled={copying || resumen.piezas <= 0}
+              aria-label="Copiar constancia"
               className="h-9 px-3 inline-flex items-center gap-2 border border-border font-data text-xs uppercase tracking-wide hover:border-primary hover:text-primary transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-default"
             >
-              <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">Constancia</span>
+              <Copy className="h-4 w-4" />
+              <span className="hidden sm:inline">Copiar constancia</span>
             </button>
             <Link
               to={`/g/${gid}`}
