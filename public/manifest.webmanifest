@@ -1,7 +1,7 @@
 {
   "name": "Consumiciones",
   "short_name": "Consumiciones",
-  "description": "Registro de consumición de bebidas de evento con envío a Telegram y generación de Excel.",
+  "description": "Registro de consumición de bebidas de evento con copia de constancias y generación de Excel.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

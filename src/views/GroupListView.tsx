@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Plus, Settings as SettingsIcon, Trash2 } from 'lucide-react';
-import type { Grupo, TelegramSettings } from '@/lib/types';
+import { Plus, Trash2 } from 'lucide-react';
+import type { Grupo } from '@/lib/types';
 import { createGrupo, deleteGrupo, listGrupos, subscribeGrupos, supabaseConfigured } from '@/lib/supabase';
-import { isManagerSession, loadSettings, saveSettings } from '@/lib/store';
+import { isManagerSession } from '@/lib/store';
 import { Notice, ViewHeader } from '@/views/ui';
-import { SettingsDialog } from '@/sections/SettingsDialog';
 
 /**
  * Pantalla de entrada: lista de grupos (un grupo = un Excel compartido).
@@ -23,8 +22,6 @@ export function GroupListView() {
   const [fechaHasta, setFechaHasta] = useState('');
   const [busy, setBusy] = useState(false);
   const [isManager] = useState(() => isManagerSession());
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settings, setSettings] = useState<TelegramSettings>(() => loadSettings());
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -92,19 +89,6 @@ export function GroupListView() {
       <ViewHeader
         title="Consumiciones"
         subtitle="Grupos / eventos"
-        right={
-          <>
-            {isManager && (
-              <button
-                onClick={() => setSettingsOpen(true)}
-                aria-label="Configuración"
-                className="h-9 w-9 inline-flex items-center justify-center border border-border hover:bg-foreground hover:text-background transition-colors cursor-pointer"
-              >
-                <SettingsIcon className="h-4 w-4" />
-              </button>
-            )}
-          </>
-        }
       />
 
       <main className="max-w-3xl mx-auto px-4 py-6 flex flex-col gap-6">
@@ -256,15 +240,6 @@ export function GroupListView() {
         </section>
       </main>
 
-      <SettingsDialog
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        settings={settings}
-        onSave={(s) => {
-          setSettings(s);
-          saveSettings(s);
-        }}
-      />
     </div>
   );
 }

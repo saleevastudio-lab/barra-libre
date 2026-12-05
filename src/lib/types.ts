@@ -82,10 +82,3 @@ export interface Grupo {
   observaciones: string;
   createdAt?: string;
 }
-
-/** Ajustes del bot de Telegram (se guardan en el dispositivo). */
-export interface TelegramSettings {
-  botToken: string;
-  chatId: string;
-  managerUrl: string;
-}
