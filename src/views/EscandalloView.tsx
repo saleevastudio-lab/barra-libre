@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, CalendarPlus, Plus, Send, Trash2 } from 'lucide-react';
-import type { CostLine, EventoDraft, Grupo, TelegramSettings } from '@/lib/types';
+import type { CostLine, EventoDraft, Grupo } from '@/lib/types';
 import { DRINKS, MAX_EVENTOS_POR_GRUPO, MAX_LINEAS_ESCANDALLO, PLATOS, TIPOS_SERVICIO } from '@/lib/catalog';
 import { createEvento, getGrupo, listEventos, supabaseConfigured, updateEvento } from '@/lib/supabase';
-import { buildConstancia, sendTelegram } from '@/lib/telegram';
-import { currentUserName, loadSettings } from '@/lib/store';
+import { buildConstancia, sendToTelegram } from '@/lib/telegram';
+import { currentUserName } from '@/lib/store';
 import { eur, Notice, ViewHeader } from '@/views/ui';
 
 type Kind = 'comida' | 'bebida';
@@ -147,13 +147,8 @@ export function EscandalloView({ kind }: { kind?: Kind }) {
     }
   };
 
-  const send = async () => {
+  const sendReport = async () => {
     if (!grupo || !evento) return;
-    const settings: TelegramSettings = loadSettings();
-    if (!settings.botToken || !settings.chatId) {
-      setError('Falta configurar el bot de Telegram (botón ⚙ en la lista de grupos).');
-      return;
-    }
     setSending(true);
     setError(null);
     try {
@@ -165,11 +160,10 @@ export function EscandalloView({ kind }: { kind?: Kind }) {
           coste: l.coste,
           total: importeLinea(l),
         }));
-      await sendTelegram(
-        settings,
+      await sendToTelegram(
         buildConstancia(grupo, evento, seccion, conTotal, total, currentUserName()),
       );
-      showNotice('Constancia enviada a Telegram.');
+      showNotice('Enviado a Telegram.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo enviar a Telegram');
     } finally {
@@ -211,13 +205,13 @@ export function EscandalloView({ kind }: { kind?: Kind }) {
                     : 'Autoguardado'}
             </span>
             <button
-              onClick={send}
+              onClick={sendReport}
               disabled={sending || total <= 0}
-              aria-label="Enviar constancia a Telegram"
+              aria-label="Enviar a Telegram"
               className="h-9 px-3 inline-flex items-center gap-2 border border-border font-data text-xs uppercase tracking-wide hover:border-primary hover:text-primary transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-default"
             >
               <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">Constancia</span>
+              <span className="inline">Enviar a Telegram</span>
             </button>
             <Link
               to={`/g/${gid}`}
