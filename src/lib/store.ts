@@ -22,9 +22,11 @@ export function getSession(): SessionUser | null {
     if (!raw) return null;
     const p = JSON.parse(raw) as Partial<SessionUser>;
     if (p.role !== 'manager' && p.role !== 'supervisor') return null;
+    if (typeof p.name !== 'string' || !p.name.trim()) return null;
+    if (p.role === 'manager' && p.name === 'Manager') return null;
     return {
       role: p.role,
-      name: typeof p.name === 'string' ? p.name : '',
+      name: p.name,
     };
   } catch {
     return null;

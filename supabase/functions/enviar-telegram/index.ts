@@ -27,7 +27,7 @@ const titles = new Set(['COMIDA (cocina)', 'BEBIDA (barra)', 'MANTELERÍA (lavan
 function validReport(text: string) {
   if (!text || text.length > 3900 || /[\p{L}\p{N}-]\.[\p{L}]{2,}|\/\/|[\p{L}\p{N}]+\/[\p{L}]{2,}/u.test(text)) return false;
   const lines = text.split('\n');
-  if (author.test(lines.at(-1) ?? '')) lines.pop();
+  if (!author.test(lines.pop() ?? '')) return false;
   return lines.length >= 5 &&
     titles.has(lines[0]) &&
     group.test(lines[1]) &&

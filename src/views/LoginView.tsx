@@ -6,11 +6,6 @@ import {
   startSession,
 } from '@/lib/store';
 
-/**
- * Pantalla de acceso: los supervisores entran con su nombre y el código
- * que les facilita el manager (0000); el manager entra solo con su código
- * (4444). La sesión dura hasta cerrar la pestaña o pulsar «Salir».
- */
 export function LoginView({ onLogin }: { onLogin: () => void }) {
   const [nombre, setNombre] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -18,22 +13,17 @@ export function LoginView({ onLogin }: { onLogin: () => void }) {
 
   const entrar = () => {
     const code = codigo.trim();
-    if (code === MANAGER_CODE) {
-      startSession({ role: 'manager', name: 'Manager' });
-      onLogin();
+    if (code !== MANAGER_CODE && code !== SUPERVISOR_CODE) {
+      setError('Código incorrecto. Inténtalo de nuevo.');
       return;
     }
-    if (code === SUPERVISOR_CODE) {
-      const name = nombre.trim();
-      if (!name) {
-        setError('Escribe tu nombre: así se sabrá quién ha registrado cada cosa.');
-        return;
-      }
-      startSession({ role: 'supervisor', name });
-      onLogin();
+    const name = nombre.trim().replace(/\s+/g, ' ');
+    if (!name || name.toLowerCase() === 'manager') {
+      setError('Escribe tu nombre y apellido para identificar tus envíos.');
       return;
     }
-    setError('Código incorrecto. Inténtalo de nuevo.');
+    startSession({ role: code === MANAGER_CODE ? 'manager' : 'supervisor', name });
+    onLogin();
   };
 
   const inputCls =
@@ -63,13 +53,14 @@ export function LoginView({ onLogin }: { onLogin: () => void }) {
 
         <label className="flex flex-col gap-1">
           <span className="font-data text-xs uppercase tracking-wide text-muted-foreground">
-            Tu nombre (supervisores)
+            Tu nombre
           </span>
           <input
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && entrar()}
             placeholder="Nombre y apellido"
+            maxLength={100}
             autoComplete="name"
             className={inputCls}
           />
@@ -104,8 +95,7 @@ export function LoginView({ onLogin }: { onLogin: () => void }) {
         </button>
 
         <p className="font-data text-[10px] uppercase tracking-wide text-muted-foreground text-center">
-          Los supervisores entran con nombre y código; el manager solo con
-          su código. La sesión se cierra al salir.
+          Escribe tu nombre y el código de tu puesto. La sesión se cierra al salir.
         </p>
       </main>
     </div>
