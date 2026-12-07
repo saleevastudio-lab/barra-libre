@@ -36,8 +36,21 @@ function validReport(text: string) {
     lines.slice(3, -1).every((line) => row.test(line) || line === '(sin líneas)');
 }
 
+async function isEtimosRequest(request: Request) {
+  const secret = Deno.env.get('ETIMOS_REPORT_SECRET');
+  const supplied = request.headers.get('x-etimos-report-secret');
+  if (request.method !== 'POST' || !secret || !supplied) return false;
+  const encoder = new TextEncoder();
+  const hash = async (value: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
+  const [expected, actual] = await Promise.all([hash(secret), hash(supplied)]);
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= expected[i] ^ actual[i];
+  return difference === 0;
+}
+
 Deno.serve(async (request) => {
-  if (request.headers.get('Origin') !== origin) return reply(403, 'Origen no permitido.');
+  if (request.headers.get('Origin') !== origin && !(await isEtimosRequest(request)))
+    return reply(403, 'Origen no permitido.');
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return reply(405, 'Método no permitido.');
   const reader = request.body?.getReader();

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { LogOut } from 'lucide-react';
 import { getSession } from '@/lib/store';
+import { insideEtimos } from '@/lib/etimos';
 
 /** Usuario actual + botón de salir, común a todas las pantallas. */
 function UserChip() {
@@ -12,7 +13,7 @@ function UserChip() {
         {u.name}
         {u.role === 'manager' ? ' · manager' : ''}
       </span>
-      <button
+      {!insideEtimos && <button
         onClick={() => {
           sessionStorage.removeItem('consumiciones.manager.v1');
           window.location.hash = '#/';
@@ -24,7 +25,7 @@ function UserChip() {
       >
         <LogOut className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">Salir</span>
-      </button>
+      </button>}
     </>
   );
 }

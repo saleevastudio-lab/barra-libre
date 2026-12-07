@@ -4,13 +4,17 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { EventoDraft, Grupo } from './types';
 import { currentUserName } from './store';
+import { etimosDataUrl, insideEtimos } from './etimos';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const publicProjectUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const url = insideEtimos ? etimosDataUrl : publicProjectUrl;
+const anonKey = insideEtimos ? 'etimos-proxy' : import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const supabaseConfigured = Boolean(url && anonKey);
 export const supabase: SupabaseClient | null = supabaseConfigured
-  ? createClient(url as string, anonKey as string)
+  ? createClient(url as string, anonKey as string, insideEtimos ? {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    } : undefined)
   : null;
 
 const BUCKET = 'excels';
@@ -339,12 +343,20 @@ export async function updateEvento(
   if (error) throw new Error(error.message);
 }
 
+function subscribeEtimos(onChange: () => void): () => void {
+  const timer = window.setInterval(() => {
+    if (!document.hidden) onChange();
+  }, 15000);
+  return () => window.clearInterval(timer);
+}
+
 /** Suscripción en tiempo real a los cambios del grupo (grupo + eventos). */
 export function subscribeGrupo(
   grupoId: string,
   onChange: () => void,
 ): () => void {
   if (!supabase) return () => {};
+  if (insideEtimos) return subscribeEtimos(onChange);
   const channel = supabase
     .channel(`grupo-${grupoId}`)
     .on(
@@ -366,6 +378,7 @@ export function subscribeGrupo(
 /** Suscripción a la lista de grupos (nuevos grupos aparecen solos). */
 export function subscribeGrupos(onChange: () => void): () => void {
   if (!supabase) return () => {};
+  if (insideEtimos) return subscribeEtimos(onChange);
   const channel = supabase
     .channel('grupos-lista')
     .on(
@@ -428,7 +441,7 @@ export async function uploadExcel(
       /* el seguimiento es opcional: no afecta a la subida */
     }
   })();
-  return `${url}/storage/v1/object/public/${BUCKET}/${encodeURIComponent(path)}`;
+  return `${publicProjectUrl}/storage/v1/object/public/${BUCKET}/${encodeURIComponent(path)}`;
 }
 
 /** URL pública del Excel vigente del grupo (para el botón de Excel web). */
@@ -436,7 +449,7 @@ export async function getExcelPublicUrl(grupoId: string): Promise<string | null>
   if (!supabase) return null;
   const name = await trackedExcelName(grupoId);
   if (!name) return null;
-  return `${url}/storage/v1/object/public/${BUCKET}/${encodeURIComponent(name)}`;
+  return `${publicProjectUrl}/storage/v1/object/public/${BUCKET}/${encodeURIComponent(name)}`;
 }
 
 // ---------- Precios de mantelería (config) ----------
