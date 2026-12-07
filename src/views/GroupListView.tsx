@@ -101,8 +101,7 @@ export function GroupListView() {
         <section>
           {!isManager ? (
             <p className="border border-dashed border-border px-4 py-4 font-data text-xs uppercase tracking-wide text-muted-foreground text-center">
-              Crear grupos es tarea del manager (entra con el código de
-              manager). Los supervisores solo rellenan consumiciones de los
+              Crear grupos es tarea del manager. Los supervisores solo rellenan consumiciones de los
               grupos existentes.
             </p>
           ) : (

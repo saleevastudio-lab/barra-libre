@@ -1,3 +1,10 @@
+import { insideEtimos } from './etimos';
+
+let etimosSession: SessionUser | null = null;
+export function setEtimosSession(user: SessionUser) {
+  etimosSession = user;
+}
+
 const SESSION_KEY = 'consumiciones.manager.v1';
 
 /** True si la sesión actual es de manager. */
@@ -17,6 +24,7 @@ export interface SessionUser {
 }
 
 export function getSession(): SessionUser | null {
+  if (insideEtimos) return etimosSession;
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
